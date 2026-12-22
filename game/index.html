@@ -105,28 +105,103 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.033,(now-last
   for(const b of boxes)if(b.taken>0)b.taken-=dt;
   if(msgT>0){msgT-=dt;if(msgT<=0)document.getElementById('msg').textContent=''}}
  draw()}
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+ r=Math.min(255,Math.max(0,Math.round(r*f)));g=Math.min(255,Math.max(0,Math.round(g*f)));b=Math.min(255,Math.max(0,Math.round(b*f)));
+ return`rgb(${r},${g},${b})`}
 function drawKart(k,cam){
  ctx.save();ctx.translate(k.x-cam.x+cv.width/2,k.y-cam.y+cv.height/2);ctx.rotate(k.ang);
- ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(3,5,24,15,0,0,7);ctx.fill();
- ctx.fillStyle='#222';for(const[wx,wy]of[[-14,-15],[12,-15],[-14,15],[12,15]]){ctx.beginPath();ctx.arc(wx,wy,7,0,7);ctx.fill()}
- ctx.fillStyle=k.color;ctx.beginPath();ctx.roundRect(-22,-14,44,28,9);ctx.fill();
- ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(6,-10,14,20,5);ctx.fill();
- ctx.fillStyle='#8d5524';ctx.beginPath();ctx.arc(-4,0,8,0,7);ctx.fill(); // driver helmet base
- ctx.fillStyle=k.color;ctx.beginPath();ctx.arc(-4,0,8,Math.PI,0);ctx.fill();
- if(k.shield>0){ctx.strokeStyle='#b8f7ff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,0,32,0,7);ctx.stroke()}
- if(k.boost>0){ctx.fillStyle='#ff7b00';ctx.beginPath();ctx.moveTo(-22,-7);ctx.lineTo(-44-Math.random()*14,0);ctx.lineTo(-22,7);ctx.fill()}
+ // soft shadow, offset by sun
+ let sg=ctx.createRadialGradient(6,9,2,6,9,30);sg.addColorStop(0,'rgba(0,0,0,.55)');sg.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=sg;ctx.beginPath();ctx.ellipse(6,9,30,20,0,0,7);ctx.fill();
+ if(k.boost>0){ // layered flame + glow
+  let fg=ctx.createRadialGradient(-30,0,2,-30,0,34);fg.addColorStop(0,'rgba(255,220,120,.9)');fg.addColorStop(.5,'rgba(255,110,0,.55)');fg.addColorStop(1,'rgba(255,60,0,0)');
+  ctx.fillStyle=fg;ctx.beginPath();ctx.ellipse(-34,0,34,16,0,0,7);ctx.fill();
+  ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.moveTo(-22,-5);ctx.lineTo(-52-Math.random()*16,0);ctx.lineTo(-22,5);ctx.fill()}
+ // wheels with tyres, hubs, tread
+ for(const[wx,wy,wr]of[[-15,-16,8],[14,-15,7],[-15,16,8],[14,15,7]]){
+  ctx.fillStyle='#151515';ctx.beginPath();ctx.roundRect(wx-wr,wy-5,wr*2,10,4);ctx.fill();
+  ctx.strokeStyle='#3a3a3a';ctx.lineWidth=2;for(let t=-1;t<2;t++){ctx.beginPath();ctx.moveTo(wx+t*5,wy-5);ctx.lineTo(wx+t*5,wy+5);ctx.stroke()}
+  ctx.fillStyle='#c9ced6';ctx.beginPath();ctx.arc(wx,wy,3.4,0,7);ctx.fill();
+  ctx.fillStyle='#666';ctx.beginPath();ctx.arc(wx,wy,1.5,0,7);ctx.fill()}
+ // body with gradient paint + side pods
+ let bg=ctx.createLinearGradient(0,-16,0,16);bg.addColorStop(0,shade(k.color,1.35));bg.addColorStop(.45,k.color);bg.addColorStop(1,shade(k.color,.55));
+ ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(-23,-15,46,30,10);ctx.fill();
+ ctx.strokeStyle=shade(k.color,.4);ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle=shade(k.color,.7);ctx.beginPath();ctx.roundRect(-16,-17,26,6,3);ctx.roundRect(-16,11,26,6,3);ctx.fill();
+ // nose cone + front wing
+ let ng=ctx.createLinearGradient(8,0,30,0);ng.addColorStop(0,shade(k.color,1.2));ng.addColorStop(1,shade(k.color,.65));
+ ctx.fillStyle=ng;ctx.beginPath();ctx.moveTo(10,-9);ctx.lineTo(29,-4);ctx.lineTo(29,4);ctx.lineTo(10,9);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#20242c';ctx.beginPath();ctx.roundRect(24,-17,6,34,3);ctx.fill();
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.roundRect(12,-3,13,6,3);ctx.fill();
+ // seat, driver suit, arms, steering wheel
+ ctx.fillStyle='#23262e';ctx.beginPath();ctx.roundRect(-16,-10,20,20,7);ctx.fill();
+ ctx.fillStyle=shade(k.color,.85);ctx.beginPath();ctx.ellipse(-6,0,10,9,0,0,7);ctx.fill();
+ ctx.strokeStyle=shade(k.color,.6);ctx.lineWidth=5;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(-4,-7);ctx.lineTo(7,-5);ctx.moveTo(-4,7);ctx.lineTo(7,5);ctx.stroke();
+ ctx.strokeStyle='#111';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(8,0,4,7,0,0,7);ctx.stroke();
+ // helmet with visor + highlight
+ let hg=ctx.createRadialGradient(-9,-4,1,-6,0,10);hg.addColorStop(0,'#ffffff');hg.addColorStop(.35,k.color);hg.addColorStop(1,shade(k.color,.5));
+ ctx.fillStyle=hg;ctx.beginPath();ctx.arc(-6,0,9,0,7);ctx.fill();
+ ctx.fillStyle='#101820';ctx.beginPath();ctx.roundRect(0,-6,5,12,2);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.ellipse(-9,-4,3,2,-.6,0,7);ctx.fill();
+ // rear spoiler + exhausts
+ ctx.fillStyle='#20242c';ctx.beginPath();ctx.roundRect(-27,-18,6,36,3);ctx.fill();
+ ctx.fillStyle=shade(k.color,1.15);ctx.beginPath();ctx.roundRect(-27,-18,3,36,2);ctx.fill();
+ ctx.fillStyle='#9aa3ad';ctx.beginPath();ctx.arc(-24,-6,2.6,0,7);ctx.arc(-24,6,2.6,0,7);ctx.fill();
+ // paint highlight sweep
+ ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(2,-9,18,4,-.08,0,7);ctx.fill();
+ if(k.shield>0){let sh=ctx.createRadialGradient(0,0,20,0,0,36);sh.addColorStop(0,'rgba(160,240,255,0)');sh.addColorStop(1,'rgba(160,240,255,.45)');
+  ctx.fillStyle=sh;ctx.beginPath();ctx.arc(0,0,36,0,7);ctx.fill();
+  ctx.strokeStyle='#b8f7ff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,34,0,7);ctx.stroke()}
  ctx.restore();
  ctx.fillStyle='#fff';ctx.font='bold 15px Verdana';ctx.textAlign='center';
  ctx.fillText(k.name,k.x-cam.x+cv.width/2,k.y-cam.y+cv.height/2-30)}
 function draw(){
  const me=karts[0],cam={x:me.x+Math.cos(me.ang)*70,y:me.y+Math.sin(me.ang)*70};
- ctx.fillStyle='#2e7d32';ctx.fillRect(0,0,cv.width,cv.height);
- // grass stripes + palms (deterministic)
- ctx.fillStyle='#359846';for(let i=0;i<40;i++){const gx=((i*337)%2200)-1100-cam.x+cv.width/2,gy=((i*521)%1800)-900-cam.y+cv.height/2;
-  ctx.fillRect(gx,gy,180,90)}
+ // sunlit grass base with mowing stripes following world grid
+ let gg=ctx.createLinearGradient(0,0,cv.width,cv.height);gg.addColorStop(0,'#3f9e4d');gg.addColorStop(.55,'#2e7d32');gg.addColorStop(1,'#256b2b');
+ ctx.fillStyle=gg;ctx.fillRect(0,0,cv.width,cv.height);
+ const stripe=150,ox=-((cam.x-cv.width/2)%(stripe*2)),oy=-((cam.y-cv.height/2)%(stripe*2));
+ ctx.fillStyle='rgba(255,255,220,.07)';
+ for(let x=ox-stripe*2;x<cv.width;x+=stripe*2)ctx.fillRect(x,0,stripe,cv.height);
+ // grass texture: deterministic blades / patches in world space
+ const rnd=n=>{const v=Math.sin(n*127.1)*43758.5453;return v-Math.floor(v)};
+ const gx0=Math.floor((cam.x-cv.width/2)/46),gy0=Math.floor((cam.y-cv.height/2)/46);
+ for(let i=0;i<cv.width/46+2;i++)for(let j=0;j<cv.height/46+2;j++){
+  const wx=(gx0+i)*46,wy=(gy0+j)*46,r=rnd(wx*3+wy*7),x=wx-cam.x+cv.width/2+r*30,y=wy-cam.y+cv.height/2+rnd(wx+wy)*30;
+  ctx.fillStyle=r>.6?'rgba(20,90,30,.16)':'rgba(140,220,120,.10)';
+  ctx.beginPath();ctx.ellipse(x,y,6+r*9,3+r*4,r*3,0,7);ctx.fill();
+  ctx.strokeStyle='rgba(24,110,38,.5)';ctx.lineWidth=1.4;
+  for(let b=0;b<3;b++){ctx.beginPath();ctx.moveTo(x+b*4-4,y);ctx.lineTo(x+b*4-6+r*5,y-7-r*5);ctx.stroke()}}
  const path=(w,col)=>{ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineJoin='round';ctx.beginPath();
   TRACK.forEach((s,i)=>{const x=s.x-cam.x+cv.width/2,y=s.y-cam.y+cv.height/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.stroke()};
- path(ROAD+26,'#e8dcc3');path(ROAD+10,'#c0392b');path(ROAD,'#4a4a52');
+ // gravel run-off with speckle, then asphalt with sun gradient feel
+ path(ROAD+34,'#d9c9a3');path(ROAD+26,'#cbb98f');
+ for(let i=0;i<SAMPLES;i+=4){const s=TRACK[i],side=rnd(i)>.5?1:-1,off=ROAD/2+8+rnd(i*2)*16;
+  const x=s.x+Math.cos(s.ang+Math.PI/2)*off*side-cam.x+cv.width/2,y=s.y+Math.sin(s.ang+Math.PI/2)*off*side-cam.y+cv.height/2;
+  if(x<-20||y<-20||x>cv.width+20||y>cv.height+20)continue;
+  ctx.fillStyle=rnd(i*3)>.5?'rgba(120,100,70,.5)':'rgba(240,230,200,.55)';
+  ctx.beginPath();ctx.arc(x,y,1.6+rnd(i*5)*2.4,0,7);ctx.fill()}
+ path(ROAD+12,'#3c3f46');
+ let ag=ctx.createLinearGradient(0,0,0,cv.height);ag.addColorStop(0,'#5a5e68');ag.addColorStop(.5,'#484b54');ag.addColorStop(1,'#3a3d45');
+ path(ROAD,ag);
+ // asphalt grain + darker racing line + tyre marks
+ for(let i=0;i<SAMPLES;i+=3){const s=TRACK[i],off=(rnd(i*11)-.5)*(ROAD-24);
+  const x=s.x+Math.cos(s.ang+Math.PI/2)*off-cam.x+cv.width/2,y=s.y+Math.sin(s.ang+Math.PI/2)*off-cam.y+cv.height/2;
+  if(x<-10||y<-10||x>cv.width+10||y>cv.height+10)continue;
+  ctx.fillStyle=rnd(i*13)>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.16)';
+  ctx.beginPath();ctx.arc(x,y,.9+rnd(i*17)*1.7,0,7);ctx.fill()}
+ ctx.strokeStyle='rgba(0,0,0,.20)';ctx.lineWidth=44;ctx.lineJoin='round';ctx.beginPath();
+ TRACK.forEach((s,i)=>{const x=s.x-cam.x+cv.width/2,y=s.y-cam.y+cv.height/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.stroke();
+ for(const lane of[-26,26]){ctx.strokeStyle='rgba(15,15,18,.28)';ctx.lineWidth=9;ctx.beginPath();
+  TRACK.forEach((s,i)=>{const x=s.x+Math.cos(s.ang+Math.PI/2)*lane-cam.x+cv.width/2,y=s.y+Math.sin(s.ang+Math.PI/2)*lane-cam.y+cv.height/2;
+   i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.stroke()}
+ // red/white kerbs on both edges
+ for(let i=0;i<SAMPLES;i+=9){const s=TRACK[i],t=TRACK[(i+9)%SAMPLES];
+  for(const side of[-1,1]){const off=(ROAD/2+5)*side;
+   ctx.strokeStyle=(Math.floor(i/9)%2)?'#d63a2f':'#f4f1e8';ctx.lineWidth=11;ctx.lineCap='butt';ctx.beginPath();
+   ctx.moveTo(s.x+Math.cos(s.ang+Math.PI/2)*off-cam.x+cv.width/2,s.y+Math.sin(s.ang+Math.PI/2)*off-cam.y+cv.height/2);
+   ctx.lineTo(t.x+Math.cos(t.ang+Math.PI/2)*off-cam.x+cv.width/2,t.y+Math.sin(t.ang+Math.PI/2)*off-cam.y+cv.height/2);ctx.stroke()}}
  // centre dashes
  ctx.strokeStyle='#ffffffcc';ctx.lineWidth=5;ctx.setLineDash([26,34]);ctx.beginPath();
  TRACK.forEach((s,i)=>{const x=s.x-cam.x+cv.width/2,y=s.y-cam.y+cv.height/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.stroke();ctx.setLineDash([]);
@@ -138,10 +213,23 @@ function draw(){
  ctx.fillText('🏁 START / FINISH',s0.x-cam.x+cv.width/2,s0.y-cam.y+cv.height/2-ROAD/2-16);
  // palms
  for(let i=0;i<SAMPLES;i+=45){const s=TRACK[i],side=i%90?1:-1,px=s.x+Math.cos(s.ang+Math.PI/2)*(ROAD/2+52)*side,py=s.y+Math.sin(s.ang+Math.PI/2)*(ROAD/2+52)*side;
-  const x=px-cam.x+cv.width/2,y=py-cam.y+cv.height/2;if(x<-60||y<-60||x>cv.width+60||y>cv.height+60)continue;
-  ctx.strokeStyle='#7a4a21';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+6,y-34);ctx.stroke();
-  ctx.strokeStyle='#1b9e4b';ctx.lineWidth=6;for(let a=0;a<6;a++){const an=a/6*Math.PI*2;ctx.beginPath();ctx.moveTo(x+6,y-34);
-   ctx.quadraticCurveTo(x+6+Math.cos(an)*26,y-34+Math.sin(an)*16-10,x+6+Math.cos(an)*42,y-34+Math.sin(an)*24+8);ctx.stroke()}}
+  const x=px-cam.x+cv.width/2,y=py-cam.y+cv.height/2;if(x<-90||y<-90||x>cv.width+90||y>cv.height+90)continue;
+  const sc=1+((i*29)%5)*0.09;
+  // long soft shadow cast to lower-right
+  let tg=ctx.createRadialGradient(x+30*sc,y+16,4,x+30*sc,y+16,58*sc);
+  tg.addColorStop(0,'rgba(0,40,10,.42)');tg.addColorStop(1,'rgba(0,40,10,0)');
+  ctx.fillStyle=tg;ctx.beginPath();ctx.ellipse(x+30*sc,y+16,58*sc,26*sc,.35,0,7);ctx.fill();
+  // tapered trunk with shading
+  ctx.strokeStyle='#5d3a17';ctx.lineWidth=9*sc;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+3,y-20*sc,x+8,y-38*sc);ctx.stroke();
+  ctx.strokeStyle='#8a5a2b';ctx.lineWidth=4*sc;ctx.beginPath();ctx.moveTo(x-2,y);ctx.quadraticCurveTo(x+1,y-20*sc,x+6,y-38*sc);ctx.stroke();
+  // layered fronds, dark under then sunlit tips
+  for(const[pass,col,lw]of[[0,'#14703a',8],[1,'#22b45e',5],[2,'#57d977',2.6]]){
+   ctx.strokeStyle=col;ctx.lineWidth=lw*sc;
+   for(let a=0;a<8;a++){const an=a/8*Math.PI*2+pass*.22+(i%7)*.1;
+    ctx.beginPath();ctx.moveTo(x+8,y-38*sc);
+    ctx.quadraticCurveTo(x+8+Math.cos(an)*30*sc,y-38*sc+Math.sin(an)*18*sc-14*sc,
+     x+8+Math.cos(an)*50*sc,y-38*sc+Math.sin(an)*28*sc+10*sc);ctx.stroke()}}
+  ctx.fillStyle='#6b4423';ctx.beginPath();ctx.arc(x+4,y-36*sc,4.5,0,7);ctx.arc(x+12,y-35*sc,4,0,7);ctx.fill()}
  // item boxes
  for(const b of boxes){if(b.taken>0)continue;const x=b.x-cam.x+cv.width/2,y=b.y-cam.y+cv.height/2;
   ctx.save();ctx.translate(x,y);ctx.rotate(raceT*2+b.x);ctx.fillStyle='#ffd23f';ctx.strokeStyle='#fff';ctx.lineWidth=3;
@@ -150,6 +238,20 @@ function draw(){
  for(const p of peels){const x=p.x-cam.x+cv.width/2,y=p.y-cam.y+cv.height/2;
   ctx.font='28px Verdana';ctx.textAlign='center';ctx.fillText('🍌',x,y)}
  for(const k of[...karts].sort((a,b)=>a.y-b.y))drawKart(k,cam);
+ // speed streaks when boosting / flat out
+ const spd=Math.abs(me.speed);
+ if(spd>285){ctx.strokeStyle='rgba(255,255,255,'+Math.min(.5,(spd-285)/260)+')';ctx.lineWidth=3;ctx.lineCap='round';
+  for(let i=0;i<26;i++){const a=(i/26)*Math.PI*2+raceT*2,r0=210+((i*67)%180),len=34+((i*41)%60);
+   const cx=cv.width/2,cy=cv.height/2;
+   ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0*.62);
+   ctx.lineTo(cx+Math.cos(a)*(r0+len),cy+Math.sin(a)*(r0+len)*.62);ctx.stroke()}}
+ // warm sunlight wash + vignette
+ let sun=ctx.createRadialGradient(cv.width*.78,cv.height*.1,60,cv.width*.78,cv.height*.1,cv.width*.95);
+ sun.addColorStop(0,'rgba(255,236,170,.20)');sun.addColorStop(1,'rgba(255,236,170,0)');
+ ctx.fillStyle=sun;ctx.fillRect(0,0,cv.width,cv.height);
+ let vg=ctx.createRadialGradient(cv.width/2,cv.height/2,cv.height*.42,cv.width/2,cv.height/2,cv.width*.72);
+ vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,18,8,.46)');
+ ctx.fillStyle=vg;ctx.fillRect(0,0,cv.width,cv.height);
  // minimap
  const mx=cv.width-190,my=cv.height-170;ctx.fillStyle='#0009';ctx.beginPath();ctx.roundRect(mx-10,my-10,180,150,12);ctx.fill();
  ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();
